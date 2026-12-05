@@ -1,0 +1,29 @@
+#
+# begin section with input graph (or transaction)
+#
+
+t 48414472
+v 1  O
+v 2  O
+v 3  N
+v 4  C
+v 5  C
+v 6  C
+v 7  C
+v 8  C
+v 9  C
+v 10  C
+v 11  C
+
+e 1 3 1
+e 2 3 2
+e 3 6 1
+e 4 5 1
+e 4 7 2
+e 4 8 1
+e 5 6 2
+e 7 9 1
+e 8 10 2
+e 9 11 2
+e 10 11 1
+e M CHG 2
