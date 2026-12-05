@@ -1,0 +1,32 @@
+Geracao de atributos baseados na estrutura dos grafos.
+
+1. Gerar 1 ficheiro com os subgrafos positivos
+2. Gerar 1 ficheiro com os subgrafos negativos
+
+
+compute molecule properties from smiles
+
+
+
+
+
+from rdkit import Chem
+from rdkit.Chem import Descriptors, Lipinski, QED
+
+smiles = "CC(=O)OC1=CC=CC=C1C(=O)O"  # Aspirin
+mol = Chem.MolFromSmiles(smiles)
+
+if mol:
+    properties = {
+        "Molecular Weight": Descriptors.MolWt(mol),
+        "LogP (Wildman-Crippen)": Descriptors.MolLogP(mol),
+        "TPSA": Descriptors.TPSA(mol),
+        "H-Bond Donors": Lipinski.NumHDonors(mol),
+        "H-Bond Acceptors": Lipinski.NumHAcceptors(mol),
+        "Rotatable Bonds": Lipinski.NumRotatableBonds(mol),
+        "Ring Count": Lipinski.RingCount(mol),
+        "QED Score": QED.qed(mol),
+    }
+    for k, v in properties.items():
+        print(f"{k}: {v:.3f}" if isinstance(v, float) else f"{k}: {v}")
+
