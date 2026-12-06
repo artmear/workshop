@@ -1,0 +1,5 @@
+min_support_fraction,min_support_absolute,n_patterns,max_pattern_vertices,mean_pattern_vertices,n_patterns_2_vertices,n_patterns_3_vertices,n_patterns_4_vertices,n_patterns_5_or_more,mining_seconds
+0.2,196,44,7,4.34,6,10,9,19,1.2
+0.1,98,125,7,4.63,11,19,31,64,1.75
+0.05,49,387,7,5.28,16,31,62,278,2.58
+0.02,20,1289,7,5.84,23,56,108,1102,3.55

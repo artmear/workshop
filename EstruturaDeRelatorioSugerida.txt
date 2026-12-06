@@ -1,0 +1,75 @@
+CAPA:
+                      Título
+
+                      Autores
+
+                     Seminários
+	S1a - Explainable AI within Data Mining
+		     
+	           M.EIC  2026/27
+	                FEUP
+-----------------------------------------------------------------------------------------------------------------------------------
+%%% NOTA IMPORTANTE:
+%%%%%%%%%%%  PODEM escolher escrever o relatório em PT ou EN
+%%%%%%%%%%%  Este arquétipo de relatório é uma sugestão!!
+%%%%%%%%%%%  Se forem de opinião que o vosso trabalho fica melhor documentado num formato diferente deste proposto podem fazê-lo (não haverá qq penalização)
+%%%%%%%%%%%       No entanto "as tarefas" que foram enumeradas para o trabalho TÊM que ser todas realizadas e descritas. O aspecto importante é que tenham feito o trabalho completo.
+%%%%%%%%%%%   O importante é, por isso, que descrevam tudo o que fizeram, expliquem o porquê do que  fizeram/escolheram (no caso de haver alternativas), expliquem/comentem os resultados obtidos!
+
+
+-----------------------------------------------------------------------------
+(Pág 0) 
+
+Resumo/Abstract
+   descreva o interesse deste trabalho me termos "científicos"
+   diga sumariamente o que fizeram e quais os resultados
+
+
+Introdução
+    descrição sumária (4 módulos):
+       M1:
+           - descrição de um Algoritmo de Inductive Logic Programming (ILP)  --- usar os slides dessa aula
+	     Caracterizar:
+	         - poder de representação
+		 - inclusão de conhecimento do domínio na construção dos modelos
+		 - enumerar vantagens destes algoritmos em relação aos algoritmos "proposicionais"
+		         (tipo árvores decisão, SVMs, redes neuronais, entre outros)
+		 - desvantagens destes algoritmos de ILP em relação aos algoritmos "proposicionais (C4.5, CART, SVMs, redes neuronais...)
+		 
+       M2:
+          - escolher um conjunto de algoritmos de Machine Learning / Data Mining
+	    	     - C4.5 (decision trees)
+		     - CART
+		     - Random Forrest
+		     - SVM
+		     - mais 1 algoritmo à vossa escolha
+                 Avaliar os resultados usando Cross Validation 3 fold (distribuir os exemplos por 3 grupos
+		 diferentes) e fazer 3 runs em que 2 grupos são para treino e o terceiro é para teste. E vão
+		 "rodando" cada grupo para a posição de teste, mantendo sempre 2 grupos para construir o
+		 modelo e o terceiro para teste.
+		 Em cada run o grupo de test é diferente.
+		 
+	  - escolher um conjunto de 3 datasets com carcaterísticas diferentes:
+	              a) 1 só com atributos numéricos
+		      b) 1 só com atributos categóricos
+		      c) 1 com os 2 tipos de atributos
+		      
+       M3: 
+          - Utilização de Graph Mining em pre-processamento de dados
+	  - uso do Graph Mining para construir novos atributos 
+          - Usar um data set de moléculas (cada molécula é representada por um grafo - com lista de átomos e ligações entre átomos)
+
+
+	  NOTA: Usar os ficheiros dados pelo professor na aula. Ou pedir os ficheiros com os dados
+	        iniciais se não copiaram os ficheiros dados.
+
+     OBJECTIVO: Trabalhar o pré-processamento dos dados relacionais (os grafos)
+
+                1. Usar os ficheiros dos positivos e dos negativos e gerar dois ficheiros
+		(exemplos positivos; exemplos negativos) num formato que o gspan consiga analizar.
+		(Exemplos dos 2 ficheiros serão fornecidos -  tem que ver como estão organizados os
+		ficheiros dados e substitui-los pelas moléculas dos exemplos que estão a usar).
+
+
+QUALQUER Dúvida que tenham devem enviar-me e-mail com as questões que achem que precisam esclarecimento
+        (rcamacho@fe.up.pt)

@@ -1,0 +1,28 @@
+quantity,value
+transactions written,979
+positive transactions,475
+negative transactions,504
+distinct element labels,32
+total vertices,15861
+total edges,16053
+mean vertices per graph,16.2
+mean edges per graph,16.4
+min vertices per graph,2
+max vertices per graph,91
+validation problems,0
+atoms labelled C,10555
+atoms labelled O,2749
+atoms labelled N,1527
+atoms labelled Cl,465
+atoms labelled S,247
+atoms labelled Na,87
+atoms labelled F,79
+atoms labelled Br,58
+atoms labelled P,36
+atoms labelled I,9
+atoms labelled As,6
+atoms labelled Ca,5
+bonds of order single,8959
+bonds of order aromatic,5472
+bonds of order double,1599
+bonds of order triple,23

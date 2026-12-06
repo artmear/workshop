@@ -1,0 +1,9 @@
+.venv/
+data/folds/
+__pycache__/
+report/report.aux
+report/report.fdb_latexmk
+report/report.fls
+report/report.log
+report/report.out
+report/report.toc

@@ -1,0 +1,30 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Construction of the labelled dataset from the files supplied in class.}
+  \label{tab:dataset}
+  \begin{tabular}{lr}
+    \toprule
+    Quantity & Value \\
+    \midrule
+    SDF records read & 1\,240 \\
+    SDF records without structure or REGID & 0 \\
+    molecules indexed by REGID & 1\,240 \\
+    cpdbas.f lines & 1\,047 \\
+    cpdbas.f lines commented out (\%) & 204 \\
+    cpdbas.f duplicate identifiers & 256 \\
+    cpdbas.f unique active identifiers & 587 \\
+    cpdbas.n lines & 1\,162 \\
+    cpdbas.n lines commented out (\%) & 196 \\
+    cpdbas.n duplicate identifiers & 281 \\
+    cpdbas.n unique active identifiers & 685 \\
+    identifiers listed in both lists (discarded) & 0 \\
+    positives with no structure in the SDF & 111 \\
+    negatives with no structure in the SDF & 170 \\
+    positives discarded for having no bond & 1 \\
+    negatives discarded for having no bond & 11 \\
+    positive examples kept & 475 \\
+    negative examples kept & 504 \\
+    total examples kept & 979 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

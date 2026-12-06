@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+  \centering
+  \caption{The 8 most discriminative frequent subgraphs over the whole dataset (minimum support 2\%), ranked by $|f^{+}-f^{-}|$.}
+  \label{tab:toppatterns}
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    Subgraph & Vert. & $n^{+}$ & $n^{-}$ & $f^{+}$ & $f^{-}$ & $f^{+}-f^{-}$ \\
+    \midrule
+    \texttt{N=O} & 2 & 159 & 52 & 0.335 & 0.103 & +0.232 \\
+    \texttt{NN} & 2 & 124 & 29 & 0.261 & 0.058 & +0.203 \\
+    \texttt{CNN} & 3 & 122 & 29 & 0.257 & 0.058 & +0.199 \\
+    \texttt{CN(C)N} & 4 & 107 & 21 & 0.225 & 0.042 & +0.184 \\
+    \texttt{CNN=O} & 4 & 101 & 18 & 0.213 & 0.036 & +0.177 \\
+    \texttt{NN=O} & 3 & 101 & 18 & 0.213 & 0.036 & +0.177 \\
+    \texttt{CN(C)N=O} & 5 & 97 & 18 & 0.204 & 0.036 & +0.169 \\
+    \texttt{CCNN} & 4 & 94 & 16 & 0.198 & 0.032 & +0.166 \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}\footnotesize $n^{+}$, $n^{-}$: molecules of each class containing the subgraph. $f^{+}$, $f^{-}$: the same as a fraction of the class. Subgraphs are shown in SMILES notation; lower case means an aromatic bond.
+\end{table}
