@@ -13,6 +13,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{placeins}
 \usepackage{array}
 \usepackage{microtype}
 \usepackage{xcolor}
@@ -22,7 +23,6 @@
 \usepackage[hidelinks]{hyperref}
 
 \definecolor{codebg}{HTML}{F4F3EF}
-\definecolor{todoframe}{HTML}{C24E2A}
 \lstset{
   basicstyle=\ttfamily\footnotesize,
   backgroundcolor=\color{codebg},
@@ -33,22 +33,11 @@
   framexleftmargin=3pt,
 }
 
-% A visible placeholder for the modules that are still to be written.
-\newcommand{\todo}[1]{%
-  \par\vspace{4pt}%
-  \noindent\fcolorbox{todoframe}{white}{%
-    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
-      \small\textcolor{todoframe}{\textbf{TODO}}\quad #1}}%
-  \par\vspace{4pt}%
-}
-
-\newcommand{\authorsplaceholder}{%
-  % >>> replace with the names of the group members <<<
+\newcommand{\reportauthors}{%
   Lucas Alfonsi \quad Luís Arruda \quad Martim Moniz
 }
 
 \newcommand{\reporttitle}{%
-  % >>> replace with the title of the report <<<
   Relational and Propositional Representations in Data Mining%
 }
 
@@ -66,7 +55,7 @@
 {\large Workshop Report\par}
 
 \vspace{3cm}
-{\large \authorsplaceholder \par}
+{\large \reportauthors \par}
 
 \vspace{3cm}
 {\large Seminars\par}
@@ -85,9 +74,25 @@
 % ----------------------------------------------------------------- abstract
 \section*{Abstract}
 
-\todo{To be written at the end, once the other sections are in place: the
-scientific interest of this work, a summary of what was done and the results
-obtained.}
+How a dataset represents its objects affects what a classifier can learn
+and what a reader can explain about its predictions. We examine this
+relationship through Aleph's logical rules, a five-classifier comparison
+on three tabular datasets, and a graph-mining experiment on 979 molecules.
+In three-fold cross-validation, CART led on Car Evaluation and Adult,
+while on red Wine Quality the highest accuracy (59.85\%, Random Forest)
+and macro-F1 (32.21\%, Naive Bayes) came from different classifiers.
+On the molecular data, adding frequent-subgraph features to numeric
+descriptors raised Random Forest accuracy from 65.37\% to 71.29\%.
+
+\section*{Introduction}
+
+M1 describes how Aleph uses background knowledge and a language bias to
+learn relational rules, and compares that approach with tabular learners.
+M2 tests five propositional classifiers on numeric, nominal and mixed
+predictors. M3 converts molecular structures to graphs, mines recurring
+fragments, and tests whether fragment indicators improve a descriptor-based
+classifier. Together, the modules show how the available representation and
+the evaluation metric affect the conclusions drawn from a model.
 
 % ------------------------------------------------------------------- M1
 \section{Inductive Logic Programming}
@@ -163,9 +168,9 @@ examples, and $H_i$ denotes the set of clauses learned so far.
   \item \textbf{Termination check:} If $E^+ = \varnothing$, return $H_i$;
         otherwise increment $i$ and set $\mathit{Train} = E^+ \cup E^-$.
   \item \textbf{Select:} Pick an uncovered positive example $e_i^+ \in E^+$.
-  \item \textbf{Saturate:} Construct the most specific clause (bottom clause)
-        $\bot_i = \mathrm{saturate}(B, C, H_{i-1}, e_i^+)$ that entails $e_i^+$
-        given $B$ and satisfies the language bias $C$.
+  \item \textbf{Saturate:} Construct the bottom clause
+        $\bot_i = \mathrm{saturate}(B, C, H_{i-1}, e_i^+)$. It entails the
+        seed example given $B$ and satisfies the language bias $C$.
   \item \textbf{Search:} In the strict setting, the search considers clauses
         that respect the language bias, subsume the bottom clause, and remain
         consistent with the negative examples:
@@ -178,7 +183,10 @@ examples, and $H_i$ denotes the set of clauses learned so far.
         the best clause found under the chosen scoring function. Aleph uses
         coverage by default and can use compression as an alternative.
         Its noise setting controls how many negative examples a clause may
-        cover \cite{aleph-manual}.
+        cover. For example, a mode such as
+        \texttt{modeb(*, bond(+molecule, +atom, -atom, \#bondtype))}
+        lets a clause extend a known molecule and atom to a second atom
+        using a bond type as a constant \cite{aleph-manual}.
   \item \textbf{Add and cover:} Update the theory $H_i = H_{i-1} \cup \{h_i\}$,
         compute the covered positive examples
         $E_{\mathrm{covered}} = \{ e \in E^+ \mid B \cup H_i \models e \}$,
@@ -235,10 +243,9 @@ identify relationships worth investigating.
 
 \subsection{Inclusion of domain knowledge}
 
-Unlike propositional algorithms, where domain knowledge enters only indirectly
-through manual feature engineering before learning begins, ILP incorporates
-domain knowledge directly into the induction process through two explicit
-mechanisms:
+In the tabular experiments in this report, domain knowledge guides the
+choice of features. Aleph can also use it during induction through two
+explicit mechanisms:
 
 \begin{enumerate}[nosep]
   \item \textbf{Background knowledge ($B$).} Any potentially relevant
@@ -272,9 +279,8 @@ Compared to propositional learners such as C4.5, CART, Random Forests, SVMs,
 and neural networks, ILP offers several distinct advantages:
 
 \begin{itemize}[nosep]
-  \item \textbf{Native handling of relational and structured data:} ILP learns
-        directly from graphs, sequences, and multi-table databases without
-        requiring lossy flattening into a fixed attribute-value table.
+  \item \textbf{Relational data:} ILP can learn directly from graphs,
+        sequences and databases with multiple tables.
   \item \textbf{Comprehensible rules:} Short rules in a domain vocabulary can
         show how a model uses relationships between parts of an instance to
         make a prediction.
@@ -326,11 +332,7 @@ propositional algorithms (C4.5, CART, SVMs, neural networks):
 \end{itemize}
 
 Table~\ref{tab:ilp-vs-prop} summarises the main trade-offs between ILP and
-propositional learners. These trade-offs directly motivate the rest of this
-report: Section~2 evaluates classical propositional algorithms on tabular
-datasets, while Section~3 bridges the two paradigms by using frequent subgraph
-mining to extract interpretable structural features from molecular graphs so
-that propositional learners can exploit relational information.
+propositional learners.
 
 \begin{table}[htbp]
   \centering
@@ -346,7 +348,7 @@ that propositional learners can exploit relational information.
     \addlinespace[3pt]
     Domain knowledge &
       Natively integrated via Prolog background knowledge $B$ and language bias $\mathcal{L}$. &
-      Not directly used during induction; encoded only indirectly in pre-computed features. \\
+      In these experiments, domain knowledge guides the input features. \\
     \addlinespace[3pt]
     Interpretability &
       Depends on the size of the theory and the vocabulary used in its rules. &
@@ -364,15 +366,12 @@ that propositional learners can exploit relational information.
 \end{table}
 
 % ------------------------------------------------------------------- M2
-\section{Propositional algorithms and cross validation}
-
-\todo{Pick the set of algorithms (C4.5, CART, Random Forest, SVM and one more
-of our choice) and evaluate them with 3 fold cross validation over three
-datasets with different characteristics: one with numeric attributes only, one
-with categorical attributes only, and one with both. Report and comment the
-results.}
+\FloatBarrier
+\section{Propositional algorithms and cross-validation}
+\input{m2}
 
 % ------------------------------------------------------------------- M3
+\FloatBarrier
 \section{Graph mining in data pre-processing}
 
 The goal here is to work the pre-processing of relational data. Each molecule
@@ -435,71 +434,80 @@ RDKit reports for the same molecule. All 979 transactions pass.
 
 \subsection{From frequent subgraphs to new attributes}
 
-We mined the transactions with gSpan, keeping patterns with 2 to 7 vertices.
-gSpan returns what is frequent, which is not the same as what separates the
-classes: the most frequent pattern is a carbon bonded to a carbon, present in
-793 of the 979 molecules, and it is useless precisely because almost every
-molecule has it. We therefore rank each pattern by the difference between the
-fraction of positive and of negative molecules it occurs in, and keep the
-100 best. Table~\ref{tab:toppatterns} shows the strongest ones over the whole
-dataset; in the evaluation below the same ranking is computed separately
-inside each fold.
+We used gSpan to mine connected patterns with 2 to 7 vertices \cite{gspan}.
+A fragment's support is the number of graphs that contain it. For example,
+a single carbon--carbon bond occurs in 793 of the 979 molecules. We ranked
+the patterns by the absolute difference in their occurrence rates between
+positive and negative training molecules and kept the top 100.
+Table~\ref{tab:toppatterns} lists patterns mined from the full dataset for
+description. The evaluation repeats mining and ranking on each training fold.
 
 \input{tables/top_patterns}
 
 Each kept pattern becomes one binary attribute: 1 if the molecule contains the
 fragment, 0 if not. Deciding that is a subgraph isomorphism test, and we run it
 with the VF2 matcher of NetworkX rather than with gSpan, so as a correctness
-check we took the 40 most frequent patterns and compared the molecules the
-matcher reports against the ones gSpan itself reports: all 40 agree exactly.
+check we compared the graph IDs returned by the matcher against the IDs
+reported by gSpan for the 40 most frequent patterns. All 40 sets agreed.
 For comparison we also computed 19 classical numeric attributes (molecular
 weight, LogP, polar surface area, ring and atom counts, and so on), most of
 them with RDKit, which is the usual propositional approach.
 
 \subsection{Evaluation}
 
-We used the protocol asked for in the workshop: the 979 examples are split
-into 3 stratified groups, and each run trains on 2 groups and tests on the
-remaining one, so every group is used for testing exactly once. Five learners
-were run unchanged over three attribute sets: the 19 descriptors, the 100
-subgraph attributes, and both together. For C4.5 we used a decision tree with
-the entropy criterion, which is the closest scikit-learn offers; CART is the
-same tree with the Gini criterion.
+We split the 979 examples into three folds, keeping isomorphic graphs
+together based on atom and bond labels, regardless of atom numbering.
+The 979 examples formed 966 distinct groups. The 11 groups with repeated
+graphs account for 24 examples.
+The three test folds contained 325, 328 and 326 molecules, respectively.
+Each run trained on two folds and tested the third, so every molecule was
+tested once. Five learners
+were run over three attribute sets: the 19 descriptors, the 100 subgraph
+attributes, and both together. The two single trees are scikit-learn CART
+trees that use entropy and Gini impurity, respectively. The entropy-based
+CART tree differs from Weka's C4.5 implementation used in M2 \cite{sklearn-tree,weka}.
 
 The mining is repeated \textbf{inside each fold}, over the training graphs
 only and with a minimum support of 5\% of them, and the patterns are ranked
-with the training labels only. Mining over the whole dataset first would let
-the test molecules decide which attributes exist, and the results would look
-better than they really are.
+with the training labels only. Each held-out graph was then checked for the
+presence of the selected training-fold fragments.
+Precision, recall and F1 use the positive class.
 
 \subsection{Results}
 
 \input{tables/summary}
 
 Table~\ref{tab:summary} has the result, and three things stand out. First,
-\textbf{the two kinds of attributes are complementary}: for Random Forest,
-accuracy goes from 0.650 with descriptors
-only and 0.639 with subgraphs only to 0.707 with both, and the same ordering
-holds for the SVM and for k-NN. Second, \textbf{for the single trees the
-subgraph attributes alone beat the descriptors alone} by about six points,
-since a binary ``contains this fragment'' test is a cleaner split than a
-threshold on a continuous value. Third, every result is clearly above the
-0.515 baseline but none is close to solved, and the best models miss positives
-more often than they raise false alarms.
+the combined representation had the highest mean accuracy for Random
+Forest, SVM and k-NN. Random Forest reached 0.713 with both feature sets,
+compared with 0.654 for descriptors and 0.660 for subgraphs. Second, the
+single trees scored about three to five percentage points higher with
+subgraphs alone than with descriptors alone. Third, all mean accuracy scores
+exceeded the 0.515 majority-class baseline. The combined Random Forest
+identified 65.7\% of positive examples on average.
 
 \subsection{Limitations}
 
 Every subgraph of a frequent subgraph is also frequent, so the selected set
 contains nested variants of the same fragment, as Table~\ref{tab:toppatterns}
-shows. Three folds is also a small experiment, and some of the differences
-discussed are of the same size as the fold to fold variation.
+shows. Three folds give a limited picture of variation, and some differences
+are of the same size as the observed fold-to-fold variation. The two graph
+files and the scripts that produce them accompany the report.
 
 % ---------------------------------------------------------------- conclusion
+\FloatBarrier
 \section{Conclusion}
 
-\todo{To be written at the end, covering the three parts of the work.}
+Aleph uses an explicit vocabulary and search constraints to learn rules
+about relationships an expert can inspect. The tabular benchmark shows how
+the choice of metric can change the ranking, especially for Wine's rare
+grades. On the molecular data, frequent subgraphs captured structural
+information, and the strongest observed result came from combining their
+indicators with numeric descriptors in Random Forest.
 
+\small
 \begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
 \bibitem{camacho-ilp}
 Rui Camacho.
 \emph{Relational Learning: Inductive Logic Programming}.
@@ -512,8 +520,28 @@ Inductive Logic Programming.
 
 \bibitem{aleph-manual}
 Ashwin Srinivasan.
-\emph{The Aleph Manual}.
-\url{https://www.cs.ox.ac.uk/activities/programinduction/Aleph/aleph.html}.
+\href{https://www.cs.ox.ac.uk/activities/programinduction/Aleph/aleph.html}{\emph{The Aleph Manual}}.
+\bibitem{uci-wine}
+P. Cortez, A. Cerdeira, F. Almeida, T. Matos and J. Reis.
+\emph{Wine Quality}. UCI Machine Learning Repository, 2009.
+\url{https://doi.org/10.24432/C56S3T}.
+\bibitem{uci-car}
+M. Bohanec. \emph{Car Evaluation}. UCI Machine Learning Repository, 1988.
+\url{https://doi.org/10.24432/C5JP48}.
+\bibitem{uci-adult}
+B. Becker and R. Kohavi. \emph{Adult}. UCI Machine Learning Repository, 1996.
+\url{https://doi.org/10.24432/C5XW20}.
+\bibitem{weka}
+University of Waikato. \emph{Weka 3.8 API Documentation} and \emph{SimpleCart 1.0.2 API}.
+\href{https://weka.sourceforge.io/doc.stable-3-8/}{Weka API}
+and \href{https://javadoc.io/static/nz.ac.waikato.cms.weka/simpleCART/1.0.2/weka/classifiers/trees/SimpleCart.html}{SimpleCart API}.
+\bibitem{gspan}
+X. Yan and J. Han. gSpan: Graph-Based Substructure Pattern Mining.
+\emph{IEEE International Conference on Data Mining}, 2002.
+\url{https://doi.org/10.1109/ICDM.2002.1184038}.
+\bibitem{sklearn-tree}
+Scikit-learn developers.
+\href{https://scikit-learn.org/stable/modules/tree.html}{\emph{Decision Trees}}.
 \end{thebibliography}
 
 \end{document}

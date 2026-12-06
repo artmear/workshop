@@ -15,9 +15,8 @@ from rdkit import Chem, RDLogger
 
 RDLogger.DisableLog("rdApp.*")
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-W3_DIR = os.path.join(REPO_ROOT, "W3")
-RAW_DIR = os.path.join(REPO_ROOT, "CPDBAS_semGspan")
+W3_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW_DIR = os.path.join(os.path.dirname(W3_DIR), "CPDBAS_semGspan")
 DATA_DIR = os.path.join(W3_DIR, "data")
 RESULTS_DIR = os.path.join(W3_DIR, "results")
 FIG_DIR = os.path.join(W3_DIR, "report", "figures")

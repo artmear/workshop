@@ -2,7 +2,8 @@
 
 The evaluation protocol is the one stated in the assignment: the examples are
 split into 3 groups; each run trains on 2 groups and tests on the remaining
-one, so every group is used for testing exactly once.
+one, so every fold is used for testing exactly once. Equivalent molecular
+graphs remain in the same fold.
 
 The subgraph attributes are rebuilt from scratch inside every fold: gSpan is
 run on the training graphs only and the patterns are ranked using the training
@@ -19,7 +20,7 @@ Three attribute sets are compared:
 Inputs  : W3/data/molecules.sdf, W3/data/descriptors.csv
 Outputs : W3/results/05_cv_detail.csv, W3/results/05_summary.csv,
           W3/results/05_support_sweep.csv, W3/results/05_feature_importance.csv,
-          W3/results/05_selected_patterns.csv
+          W3/results/05_selected_patterns.csv, W3/results/05_folds.csv
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import networkx as nx
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
@@ -42,7 +44,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -62,11 +64,10 @@ SCRATCH = os.path.join(common.DATA_DIR, "folds")
 
 
 def build_models() -> dict[str, object]:
-    """The five learners required by the assignment."""
+    """Construct the five learners used to compare M3 feature sets."""
     return {
-        # C4.5 splits on information gain; sklearn's entropy criterion is the
-        # closest available equivalent (CART-style binary splits, no pruning).
-        "C4.5 (entropy tree)": DecisionTreeClassifier(
+        # Entropy is an alternative split criterion in scikit-learn's CART tree.
+        "CART (entropy tree)": DecisionTreeClassifier(
             criterion="entropy", random_state=SEED
         ),
         "CART (gini tree)": DecisionTreeClassifier(
@@ -173,6 +174,24 @@ def evaluate(name, model, x_train, y_train, x_test, y_test) -> dict:
     }
 
 
+def equivalent_graph_groups(graphs) -> np.ndarray:
+    """Keep isomorphic atom/bond-labelled graphs together during cross-validation."""
+    by_hash = defaultdict(list)
+    node_match = nx.algorithms.isomorphism.categorical_node_match("label", None)
+    edge_match = nx.algorithms.isomorphism.categorical_edge_match("label", None)
+    groups = []
+    for i, graph in enumerate(graphs):
+        digest = nx.weisfeiler_lehman_graph_hash(graph, node_attr="label", edge_attr="label")
+        for representative in by_hash[digest]:
+            if nx.is_isomorphic(graph, graphs[representative], node_match, edge_match):
+                groups.append(representative)
+                break
+        else:
+            by_hash[digest].append(i)
+            groups.append(i)
+    return np.array(groups)
+
+
 def main() -> None:
     common.ensure_dirs()
     os.makedirs(SCRATCH, exist_ok=True)
@@ -188,8 +207,22 @@ def main() -> None:
     x_descriptors = descriptors[descriptor_names].to_numpy(dtype=float)
 
     features = SubgraphFeatures(graphs)
-    splitter = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=SEED)
-    folds = list(splitter.split(np.zeros(len(y)), y))
+    groups = equivalent_graph_groups(graphs)
+    splitter = StratifiedGroupKFold(n_splits=N_FOLDS, shuffle=True, random_state=SEED)
+    folds = list(splitter.split(x_descriptors, y, groups))
+    assigned = np.zeros(len(y), dtype=int)
+    for fold, (train, test) in enumerate(folds, start=1):
+        if set(groups[train]).intersection(groups[test]):
+            raise RuntimeError("Equivalent molecular graphs crossed train and test folds")
+        if set(y[test]) != set(y) or assigned[test].any():
+            raise RuntimeError("Invalid held-out fold")
+        assigned[test] = fold
+    if not assigned.all():
+        raise RuntimeError("At least one molecule is missing a held-out fold")
+    pd.DataFrame({"regid": regids, "label": labels, "fold": assigned,
+                  "graph_group": groups}).to_csv(
+        os.path.join(common.RESULTS_DIR, "05_folds.csv"), index=False
+    )
 
     detail_rows = []
     selected_rows = []

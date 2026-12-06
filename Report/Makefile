@@ -18,11 +18,11 @@ all: report
 venv:
 	python3 -m venv .venv
 	.venv/bin/pip install --upgrade pip
-	.venv/bin/pip install rdkit gspan-mining scikit-learn pandas matplotlib networkx
+	.venv/bin/pip install -r requirements.txt
 
-pipeline: $(RESULTS)/05_summary.csv
+pipeline: $(RESULTS)/03_top_patterns.csv $(RESULTS)/05_summary.csv
 
-$(DATA)/labels.csv: $(SCRIPTS)/01_prepare.py $(SCRIPTS)/common.py
+$(DATA)/labels.csv: $(SCRIPTS)/01_prepare.py $(SCRIPTS)/common.py ../CPDBAS_semGspan/20210130_CPDBAS.sdf ../CPDBAS_semGspan/cpdbas.f ../CPDBAS_semGspan/cpdbas.n
 	$(PY) $<
 
 $(DATA)/positives.gspan: $(SCRIPTS)/02_to_gspan.py $(DATA)/labels.csv
@@ -34,7 +34,7 @@ $(RESULTS)/03_top_patterns.csv: $(SCRIPTS)/03_mine.py $(DATA)/positives.gspan
 $(DATA)/descriptors.csv: $(SCRIPTS)/04_features.py $(DATA)/labels.csv
 	$(PY) $<
 
-$(RESULTS)/05_summary.csv: $(SCRIPTS)/05_evaluate.py $(DATA)/descriptors.csv $(DATA)/positives.gspan
+$(RESULTS)/05_summary.csv: $(SCRIPTS)/05_evaluate.py $(SCRIPTS)/mining.py $(DATA)/descriptors.csv $(DATA)/positives.gspan
 	$(PY) $<
 
 $(REPORT)/tables/summary.tex: $(SCRIPTS)/06_tables.py $(RESULTS)/05_summary.csv $(RESULTS)/03_top_patterns.csv
