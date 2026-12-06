@@ -10,8 +10,10 @@
 \usepackage[utf8]{inputenc}
 \usepackage[english]{babel}
 \usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{microtype}
 \usepackage{xcolor}
 \usepackage{listings}
@@ -42,12 +44,12 @@
 
 \newcommand{\authorsplaceholder}{%
   % >>> replace with the names of the group members <<<
-  Author One \quad Author Two \quad Author Three
+  Lucas Alfonsi \quad Luís Arruda \quad Martim Moniz
 }
 
 \newcommand{\reporttitle}{%
   % >>> replace with the title of the report <<<
-  Relational and propositional representations in data mining%
+  Relational and Propositional Representations in Data Mining%
 }
 
 \begin{document}
@@ -61,7 +63,7 @@
 {\LARGE\bfseries \reporttitle\par}
 
 \vspace{0.8cm}
-{\large Workshop report\par}
+{\large Workshop Report\par}
 
 \vspace{3cm}
 {\large \authorsplaceholder \par}
@@ -90,11 +92,276 @@ obtained.}
 % ------------------------------------------------------------------- M1
 \section{Inductive Logic Programming}
 
-\todo{Describe an ILP algorithm using the slides of that class, and
-characterise it: representation power, how domain knowledge enters the
-construction of the models, advantages over propositional algorithms
-(decision trees, SVMs, neural networks) and disadvantages against those same
-algorithms.}
+Inductive Logic Programming (ILP) is a sub-area of Machine Learning and a form
+of Multi-Relational Data Mining that draws on both Logic Programming and
+Statistics. Its defining characteristic is the use of a subset of First-Order
+Predicate Logic --- typically definite (Horn) clauses written in Prolog --- as a
+uniform representation language for both the input data and the induced models.
+Rather than learning from a single flat table of attribute-value pairs, an ILP
+system induces logical rules that explain observed examples in the context of
+explicitly supplied domain knowledge. Conceptually, ILP frames induction as the
+combination of \emph{abduction} (the logical process of forming candidate
+hypotheses) and \emph{justification} (the statistical evaluation of those
+hypotheses, typically through their coverage of the examples and their
+compressibility) \cite[pp.~21--22]{camacho-ilp}.
+
+\subsection{Formal setting and the Aleph algorithm}
+
+Formally, an ILP system is given:
+\begin{itemize}[nosep]
+  \item \textbf{Background knowledge} $B = C_1 \wedge C_2 \wedge \dots$, a
+        Prolog program containing facts, rules, and potentially relevant domain
+        definitions;
+  \item \textbf{Examples} $E = E^+ \wedge E^-$ of the target concept, split
+        into positive examples $E^+ = e_1 \wedge e_2 \wedge \dots$ and negative
+        examples $E^- = \overline{f_1} \wedge \overline{f_2} \wedge \dots$;
+  \item \textbf{Language restrictions} (bias) $\mathcal{L}$ constraining the
+        syntax and structure of admissible hypotheses.
+\end{itemize}
+From these inputs, the system aims to induce a hypothesis
+$H = D_1 \wedge D_2 \wedge \dots$ (a set of clauses) that explains the examples
+using $B$. The logical formulation presented in the course
+\cite[pp.~16--17]{camacho-ilp} gives six conditions. These are prior
+consistency ($B \not\models \square$ and
+$E^+ \wedge E^- \not\models \square$), prior satisfiability
+($B \wedge E^- \not\models \square$), prior necessity ($B \not\models E^+$),
+posterior satisfiability ($B \wedge H \wedge E^- \not\models \square$, meaning
+$H$ must remain consistent with the negative examples), posterior sufficiency
+($B \wedge H \models E^+$, meaning $H$ together with $B$ entails the positive
+examples), and posterior necessity
+($B \wedge h_i \models e_1^+ \vee e_2^+ \vee \dots \vee e_n^+$ for every clause
+$h_i \in H$, meaning that each clause, together with $B$, entails the
+disjunction of the positive examples).
+
+Subsumption-based ILP systems use a systematic search over an ordered
+hypothesis space. Two clauses $C$ and $D$ are
+ordered by \emph{$\theta$-subsumption}: $C$ subsumes $D$ (written
+$C \preceq D$) if and only if there exists a substitution $\theta$ such that
+$C\theta \subseteq D$. Because $\preceq$ defines a partial order over
+equivalence classes of definite clauses (where $C \equiv D$ iff
+$C \preceq D$ and $D \preceq C$), clauses can be ordered by generality.
+With this convention, the least general generalisation ($\mathrm{lgg}$) of
+two clauses is their greatest lower bound in the subsumption lattice
+\cite{muggleton-ilp}. Although $\theta$-subsumption is strictly weaker than logical
+implication ($C \preceq D$ implies $C \to D$, but the converse does not hold
+for self-recursive clauses), it is decidable and supports efficient traversal
+via \emph{refinement operators} $\rho(C) = \{C' \in \mathcal{L} \mid C \preceq C'\}$,
+which specialise a clause either by applying a substitution or by adding a
+literal to its body.
+
+A widely used ILP system that exemplifies this framework is \textbf{Aleph}
+(developed by A.~Srinivasan), which is based on \textbf{Mode-Directed Inverse
+Entailment (MDIE)}, the same underlying principle used by Progol, IndLog, and
+ERDA. Given background knowledge $B$, constraints $C$ (specifying the language
+bias $\mathcal{L}$), and examples $E^+$ and $E^-$, Aleph constructs a theory
+$H$ iteratively through a sequential covering loop
+\cite[p.~41]{camacho-ilp}. In the loop, $E^+$ and $E^-$ denote sets of
+examples, and $H_i$ denotes the set of clauses learned so far.
+
+\begin{enumerate}[nosep]
+  \item \textbf{Initialisation:} Set $i = 0$ and $H_0 = \varnothing$.
+  \item \textbf{Termination check:} If $E^+ = \varnothing$, return $H_i$;
+        otherwise increment $i$ and set $\mathit{Train} = E^+ \cup E^-$.
+  \item \textbf{Select:} Pick an uncovered positive example $e_i^+ \in E^+$.
+  \item \textbf{Saturate:} Construct the most specific clause (bottom clause)
+        $\bot_i = \mathrm{saturate}(B, C, H_{i-1}, e_i^+)$ that entails $e_i^+$
+        given $B$ and satisfies the language bias $C$.
+  \item \textbf{Search:} In the strict setting, the search considers clauses
+        that respect the language bias, subsume the bottom clause, and remain
+        consistent with the negative examples:
+        \[
+          \mathcal{H}_i = \bigl\{ h \in \mathcal{L} \;\big|\; h \preceq \bot_i
+          \text{ and } B \wedge h \wedge E^- \not\models \square \bigr\}.
+        \]
+        The search returns
+        $h_i = \mathrm{search}(B, C, \mathit{Train}, H_{i-1}, e_i^+, \bot_i)$,
+        the best clause found under the chosen scoring function. Aleph uses
+        coverage by default and can use compression as an alternative.
+        Its noise setting controls how many negative examples a clause may
+        cover \cite{aleph-manual}.
+  \item \textbf{Add and cover:} Update the theory $H_i = H_{i-1} \cup \{h_i\}$,
+        compute the covered positive examples
+        $E_{\mathrm{covered}} = \{ e \in E^+ \mid B \cup H_i \models e \}$,
+        remove them from $E^+$ ($E^+ = E^+ \setminus E_{\mathrm{covered}}$),
+        and repeat from step~2.
+\end{enumerate}
+
+Beyond MDIE-based systems like Aleph and Progol, the ILP literature includes
+several complementary paradigms: bottom-up generalisation via relative least
+general generalisation (GOLEM), inverse resolution capable of predicate
+invention (CIGOL), top-down greedy search guided by information gain (FOIL),
+logical decision trees (TILDE), and compile-once systems such as ERDA, which
+encode the clauses covering each example in a trie to enable relational $k$-NN
+classification and multi-relational conceptual clustering.
+
+\subsection{Representation power}
+
+The central strength of ILP lies in the expressive power of First-Order
+Predicate Logic compared to the propositional representation used by standard
+machine learning algorithms. Propositional learners---such as C4.5, CART,
+Random Forests, Support Vector Machines (SVMs), and standard neural
+networks---require each instance to be described by a fixed-length vector of
+attribute-value pairs in a single table. While adequate for flat tabular data,
+that representation cannot directly capture objects with variable internal
+structure or multiple interacting components.
+
+By representing both data and hypotheses as definite clauses, ILP naturally
+handles \textbf{structured and multi-relational domains}: molecules described
+by atoms, chemical bonds, aromatic rings, and inter-atomic 3D distances;
+protein sequences with periodic motifs such as $\alpha$-helices; DNA exon
+regions; or relational databases spanning dozens of tables. Logical variables
+allow a single rule to express existential quantification and relationships
+among distinct parts of an object, while also combining symbolic relations
+harmoniously with numerical computations. For instance, in a structure-activity
+relationship (SAR) task, an ILP system can induce a concise numerical-relational
+rule such as \texttt{active(X) :- logp(X, Log), Log > 3.2}, or a complex
+three-dimensional pharmacophore model such as the one in
+Listing~\ref{lst:ilp-clause}, which relates multiple functional groups and
+their exact pairwise distances within a molecule.
+
+\begin{lstlisting}[float=htbp,caption={Example of an ILP-induced pharmacophore rule attributed to David Page in the course slides \cite{camacho-ilp} (p.~19).},label={lst:ilp-clause},captionpos=b]
+active_molecule(A) :-
+    hydrogen_acceptor(A, C), hydrogen_acceptor(A, D), distance(C, D, 4.17),
+    hydrophobe(A, E), distance(C, E, 3.38), distance(D, E, 7.20),
+    hydrophobe(A, F), distance(C, F, 3.68), distance(D, F, 5.41),
+    distance(E, F, 5.0).
+\end{lstlisting}
+
+Crucially for the theme of this seminar (\emph{Explainable AI within Data
+Mining}), the induced models can express rules in a vocabulary familiar to
+domain experts. When the clauses are short and the predicates are meaningful,
+a chemist can inspect which conditions lead to a prediction and use them to
+identify relationships worth investigating.
+
+\subsection{Inclusion of domain knowledge}
+
+Unlike propositional algorithms, where domain knowledge enters only indirectly
+through manual feature engineering before learning begins, ILP incorporates
+domain knowledge directly into the induction process through two explicit
+mechanisms:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Background knowledge ($B$).} Any potentially relevant
+        information can be encoded in Prolog and supplied to the learner:
+        relational facts (e.g.\ which atoms and bonds belong to each molecule),
+        structural definitions (e.g.\ what constitutes a benzene ring, a
+        periodic sequence, a city map, or an English grammar), and even
+        procedural or numerical routines (e.g.\ computing a linear regression).
+        Information can be combined seamlessly from multiple heterogeneous
+        sources. Because induced models are constructed as combinations of the
+        ``pieces'' present in $B$, the domain expert directly controls the
+        \textbf{granularity (level of abstraction)} of the resulting hypotheses
+        by choosing which predicates to provide, while the ILP system can
+        still compute numerical thresholds or parameters at induction time.
+  \item \textbf{Restrictions and language bias ($\mathcal{L}$).} Because an
+        unconstrained first-order hypothesis space can be infinite, produce
+        nonsensical clauses, and contain substantial redundancy, ILP systems
+        rely on extra-logical constraints to bound and shape the search. These
+        include \emph{mode declarations} (specifying how predicates may appear
+        in the head or body and whether arguments are inputs, outputs, or
+        constants), \emph{data types}, \emph{$ij$-determinacy}, \emph{rule
+        models}, and \emph{Definite Clause Grammars (DCGs)}, as well as domain
+        integrity constraints (for example, stating that a molecule cannot be
+        simultaneously hydrophobic and hydrophilic, or forbidding impossible
+        chemical bonds).
+\end{enumerate}
+
+\subsection{Advantages over propositional algorithms}
+
+Compared to propositional learners such as C4.5, CART, Random Forests, SVMs,
+and neural networks, ILP offers several distinct advantages:
+
+\begin{itemize}[nosep]
+  \item \textbf{Native handling of relational and structured data:} ILP learns
+        directly from graphs, sequences, and multi-table databases without
+        requiring lossy flattening into a fixed attribute-value table.
+  \item \textbf{Comprehensible rules:} Short rules in a domain vocabulary can
+        show how a model uses relationships between parts of an instance to
+        make a prediction.
+  \item \textbf{Direct integration of rich domain knowledge:} Arbitrary
+        background knowledge from multiple sources---facts, rules, hierarchies,
+        and domain algorithms---is natively exploited during model
+        construction.
+  \item \textbf{Unified relational and numerical reasoning:} Logical predicates
+        can be combined with arithmetic comparisons and numerical computations
+        within the same clause.
+  \item \textbf{Proven breadth of real-world applications:} ILP has been
+        successfully applied in life sciences (mutagenesis, carcinogenesis,
+        protein 3D structure prediction, pharmacophore discovery, Alzheimer
+        drug toxicity, early diagnosis of rheumatic diseases), engineering
+        (finite-element mesh design, traffic analysis, behavioural cloning of
+        pilots and pathologists), and natural language processing, with most
+        ILP systems freely available online.
+\end{itemize}
+
+\subsection{Disadvantages compared to propositional algorithms}
+
+These strengths come with substantial practical trade-offs relative to
+propositional algorithms (C4.5, CART, SVMs, neural networks):
+
+\begin{itemize}[nosep]
+  \item \textbf{High computational cost:} ILP systems are typically very slow
+        on complex applications compared to fast propositional learners. Both
+        the exploration of candidate clauses and the evaluation of coverage
+        (which requires Prolog theorem proving) are computationally expensive,
+        motivating techniques such as stochastic search, trie-based compilation
+        (ERDA), and parallel ILP.
+  \item \textbf{Rapid growth of the search space:} The number of candidate
+        hypotheses grows very rapidly with the number of relations included in
+        the background knowledge. Without carefully tuned bias, the search
+        space can become infinite, highly redundant, or populated by
+        nonsensical clauses.
+  \item \textbf{High expertise barrier:} Developing and running an ILP
+        application generally requires an ILP expert to formulate mode
+        declarations, type constraints, search strategies, and evaluation
+        heuristics, whereas propositional learners can be applied largely
+        off-the-shelf to tabular datasets.
+  \item \textbf{Prolog engineering overhead:} In systems such as Aleph,
+        preparing and maintaining the background knowledge in Prolog adds
+        work compared with a standard tabular data pipeline.
+  \item \textbf{Dependence on expert-supplied primitives:} As summarised in the
+        course slides \cite[p.~13]{camacho-ilp}, the supplied predicates shape
+        which rules the learner can express. Some systems, such as CIGOL,
+        can introduce new predicates by combining existing ones.
+\end{itemize}
+
+Table~\ref{tab:ilp-vs-prop} summarises the main trade-offs between ILP and
+propositional learners. These trade-offs directly motivate the rest of this
+report: Section~2 evaluates classical propositional algorithms on tabular
+datasets, while Section~3 bridges the two paradigms by using frequent subgraph
+mining to extract interpretable structural features from molecular graphs so
+that propositional learners can exploit relational information.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary comparison between Inductive Logic Programming and propositional learners (C4.5, CART, SVMs, neural networks).}
+  \label{tab:ilp-vs-prop}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{5.5cm}}
+    \toprule
+    Dimension & Inductive Logic Programming & Propositional algorithms \\
+    \midrule
+    Data \& model representation &
+      First-Order Predicate Logic (definite clauses); handles multi-relational and structured data directly. &
+      Single attribute-value table; requires manual feature engineering or propositionalisation for structured data. \\
+    \addlinespace[3pt]
+    Domain knowledge &
+      Natively integrated via Prolog background knowledge $B$ and language bias $\mathcal{L}$. &
+      Not directly used during induction; encoded only indirectly in pre-computed features. \\
+    \addlinespace[3pt]
+    Interpretability &
+      Depends on the size of the theory and the vocabulary used in its rules. &
+      Varies: moderate for shallow trees (C4.5, CART), low/black-box for SVMs, ensembles, and neural networks. \\
+    \addlinespace[3pt]
+    Computational efficiency &
+      Low on complex problems; search space grows rapidly with $|B|$ and coverage checks rely on theorem proving. &
+      Generally high; well-optimised training and inference even on large datasets. \\
+    \addlinespace[3pt]
+    Usability \& setup &
+      Requires background knowledge and a language bias. Aleph expresses both in Prolog. &
+      Largely off-the-shelf once data are formatted as a table. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 % ------------------------------------------------------------------- M2
 \section{Propositional algorithms and cross validation}
@@ -231,5 +498,22 @@ discussed are of the same size as the fold to fold variation.
 \section{Conclusion}
 
 \todo{To be written at the end, covering the three parts of the work.}
+
+\begin{thebibliography}{9}
+\bibitem{camacho-ilp}
+Rui Camacho.
+\emph{Relational Learning: Inductive Logic Programming}.
+Course slides, FEUP, 2022--2023.
+
+\bibitem{muggleton-ilp}
+Stephen Muggleton.
+Inductive Logic Programming.
+\emph{New Generation Computing}, 8:295--318, 1991.
+
+\bibitem{aleph-manual}
+Ashwin Srinivasan.
+\emph{The Aleph Manual}.
+\url{https://www.cs.ox.ac.uk/activities/programinduction/Aleph/aleph.html}.
+\end{thebibliography}
 
 \end{document}
